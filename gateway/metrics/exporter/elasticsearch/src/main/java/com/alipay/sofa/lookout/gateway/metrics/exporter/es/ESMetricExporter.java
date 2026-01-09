@@ -33,13 +33,13 @@ import org.apache.http.client.CredentialsProvider;
 import org.apache.http.entity.ContentType;
 import org.apache.http.entity.StringEntity;
 import org.apache.http.impl.client.BasicCredentialsProvider;
+import org.elasticsearch.client.Request;
 import org.elasticsearch.client.RestClient;
 import org.elasticsearch.client.RestClientBuilder;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
 import java.io.IOException;
-import java.util.Collections;
 import java.util.List;
 
 import static com.alipay.sofa.lookout.server.common.es.operation.ESOperatorBuilder.DEFAULT_ES_METRICS_MAPPING;
@@ -63,8 +63,9 @@ public class ESMetricExporter extends AbstractBatchExporter<Metric> {
 
         HttpHost httpHost = new HttpHost(esProperties.getHost(), esProperties.getPort(), "http");
         RestClientBuilder restClientBuilder = RestClient.builder(httpHost)
-                .setMaxRetryTimeoutMillis(timeout)
-                .setRequestConfigCallback(requestConfigBuilder -> requestConfigBuilder.setSocketTimeout(timeout));
+                .setRequestConfigCallback(requestConfigBuilder -> requestConfigBuilder
+                        .setSocketTimeout(timeout)
+                        .setConnectTimeout(timeout));
         String username = esProperties.getUsername();
         String password = esProperties.getPassword();
 
@@ -111,9 +112,10 @@ public class ESMetricExporter extends AbstractBatchExporter<Metric> {
             String json = JSON.toJSONString(e);
             sb.append(actionMetaData).append(json).append("\n");
         }
-        //HttpEntity entity = new NStringEntity(bulkRequestBody.toString(), JSON_ND);
         HttpEntity entity = new StringEntity(sb.toString(), JSON_ND);
-        client.performRequest("POST", endpoint, Collections.emptyMap(), entity);
+        Request request = new Request("POST", endpoint);
+        request.setEntity(entity);
+        client.performRequest(request);
         return true;
     }
 

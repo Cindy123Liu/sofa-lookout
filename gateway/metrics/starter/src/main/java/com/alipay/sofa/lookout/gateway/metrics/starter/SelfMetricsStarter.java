@@ -21,7 +21,7 @@ import com.alipay.sofa.lookout.gateway.core.prototype.pipeline.NoInputProcessor;
 import com.alipay.sofa.lookout.gateway.metrics.pipeline.model.Metric;
 import org.springframework.beans.factory.annotation.Autowired;
 
-import javax.annotation.PostConstruct;
+import jakarta.annotation.PostConstruct;
 
 /**
  * @author xiangfeng.xzc
