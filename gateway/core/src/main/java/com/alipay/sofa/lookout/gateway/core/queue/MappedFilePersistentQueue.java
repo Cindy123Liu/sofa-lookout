@@ -19,9 +19,9 @@ package com.alipay.sofa.lookout.gateway.core.queue;
 import org.apache.commons.lang3.StringUtils;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
-import sun.nio.ch.DirectBuffer;
 
 import java.io.*;
+import java.lang.reflect.Method;
 import java.nio.ByteBuffer;
 import java.nio.MappedByteBuffer;
 import java.nio.channels.FileChannel;
@@ -510,9 +510,15 @@ public class MappedFilePersistentQueue {
 
     private static void unMap(MappedByteBuffer buffer) {
         if (buffer == null) { return; }
-        sun.misc.Cleaner cleaner = ((DirectBuffer) buffer).cleaner();
-        if (cleaner != null) {
-            cleaner.clean();
+        try {
+            Class<?> unsafeClass = Class.forName("sun.misc.Unsafe");
+            java.lang.reflect.Field unsafeField = unsafeClass.getDeclaredField("theUnsafe");
+            unsafeField.setAccessible(true);
+            Object unsafe = unsafeField.get(null);
+            Method invokeCleaner = unsafeClass.getMethod("invokeCleaner", ByteBuffer.class);
+            invokeCleaner.invoke(unsafe, buffer);
+        } catch (Exception e) {
+            LOGGER.warn("Failed to unmap buffer: {}", e.getMessage());
         }
     }
 
